@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,5 +18,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: pytest -q
-      - run: python -m src.airline_ops.pipeline --days 3 --flights-per-day 100
+      - run: python -m src.airline_ops.pipeline --days 3 --flights-per-day 120
       - run: python -m src.airline_ops.quality
+      - run: dbt --project-dir dbt --profiles-dir dbt debug
+      - run: dbt --project-dir dbt --profiles-dir dbt build
+      - run: python scripts/export_bi.py

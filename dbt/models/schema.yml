@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_flights
+    description: Cleaned event-grain flight operation records with governed analytical flags.
+    columns:
+      - name: flight_id
+        tests: [not_null, unique]
+      - name: origin
+        tests: [not_null]
+      - name: destination
+        tests: [not_null]
+      - name: scheduled_departure
+        tests: [not_null]
+      - name: cancelled
+        tests: [not_null]
+
+  - name: mart_network_daily
+    description: Daily network-level operational KPIs.
+    columns:
+      - name: flight_date
+        tests: [not_null, unique]
+
+  - name: mart_airport_performance
+    description: Airport-level performance and disruption metrics.
+    columns:
+      - name: airport
+        tests: [not_null, unique]
+
+  - name: mart_route_reliability
+    description: Route-level reliability, tail-delay and cancellation metrics.
+    columns:
+      - name: route
+        tests: [not_null, unique]

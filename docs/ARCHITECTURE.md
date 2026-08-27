@@ -1,50 +1,63 @@
 # Architecture
 
-## Local portfolio architecture
+## Local analytical environment
 
-DuckDB makes the repository runnable without cloud credentials. The layers are:
-
-1. airport reference dimension,
-2. Python event generation / ingestion,
-3. validation,
-4. event-grain `fact_flights`,
-5. reusable SQL marts,
-6. Streamlit presentation.
-
-## Production GCP architecture
+The local stack is intentionally runnable without cloud credentials while preserving production-style separation of concerns.
 
 ```text
-Flight status / operations events
-            ↓
-         Pub/Sub
-            ↓
-   Dataflow streaming pipeline
-            ↓
-   BigQuery partitioned fact table
-            ↓
- scheduled SQL / Dataform/dbt
-            ↓
- curated KPI marts
-            ↓
-        Looker / BI
+simulated operational events
+        ↓
+Python ingestion + contract validation
+        ↓
+DuckDB raw/event-grain warehouse
+        ↓
+dbt staging
+        ↓
+dbt marts / governed metrics
+        ↓
+Streamlit + BI exports
 ```
 
-### BigQuery recommendations
+DuckDB acts as the local OLAP warehouse. dbt provides model dependency management, reusable SQL transformations, tests, and documentation. The dashboard consumes curated data rather than embedding all business logic in visualization code.
 
-Partition `fact_flights` by flight/event date and cluster by `origin`, `destination`, and `carrier`. Most analyst queries filter by date and aggregate by airport or carrier, so partition pruning controls scan cost while clustering improves common route and airport slices.
+## Production GCP mapping
 
-### Streaming considerations
+```text
+flight-status / operations source
+        ↓
+Google Pub/Sub
+        ↓
+Dataflow streaming pipeline
+        ├── validation
+        ├── normalization
+        └── dead-letter output
+        ↓
+BigQuery event-grain fact table
+        ↓
+dbt / Dataform transformation layer
+        ↓
+partitioned analytical marts
+        ↓
+Looker / Power BI / Tableau
+```
 
-- use flight/event IDs for idempotency,
-- preserve event time and ingestion time separately,
-- route malformed events to a dead-letter topic,
-- monitor freshness, duplicates, and late-arriving records,
-- recompute recent partitions for flight-status updates.
+### Warehouse design
 
-### Production data quality
+For BigQuery, partition the flight fact table by operational/event date and cluster by commonly filtered dimensions such as carrier, origin, and destination. Keep the event grain intact and derive reusable marts rather than storing dashboard-specific aggregates in the raw layer.
 
-Monitor duplicate IDs, unknown IATA codes, impossible timestamps, negative distance, cancelled flights with actual-arrival values, stream freshness, and abnormal changes in cancellation/delay rates.
+### Streaming design
+
+- retain event time and ingestion time separately,
+- use stable flight/event identifiers for idempotent processing,
+- allow late-arriving status updates,
+- dead-letter malformed records,
+- monitor duplicate rates and freshness,
+- rebuild recent partitions when operational records change.
+
+### Governance
+
+Metric definitions are kept in the transformation layer and documented in `docs/METRICS.md`. Data contract rules are documented in `docs/DATA_CONTRACT.md`. CI runs Python tests, warehouse quality checks, and dbt model tests before changes are considered healthy.
 
 ### Security
 
-Keep credentials in Secret Manager, use least-privilege service accounts, never commit service-account JSON, and apply authorized views or row-level controls where appropriate.
+Production credentials belong in Secret Manager or workload identity, not in the repository. Service accounts should be scoped to the minimum required Pub/Sub, Dataflow, GCS, and BigQuery permissions.

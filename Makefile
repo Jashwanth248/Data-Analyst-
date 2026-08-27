@@ -8,6 +8,9 @@ build:
 quality:
 	python -m src.airline_ops.quality
 
+dbt:
+	dbt --project-dir dbt --profiles-dir dbt build
+
 test:
 	pytest -q
 
@@ -16,3 +19,6 @@ dashboard:
 
 realtime:
 	python -m src.airline_ops.realtime --interval 2
+
+export:
+	python scripts/export_bi.py

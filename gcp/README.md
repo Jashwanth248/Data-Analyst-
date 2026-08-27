@@ -1,14 +1,12 @@
-# GCP Production Extension
+# GCP Production Mapping
 
-The portfolio project runs locally by default. This folder shows how the same logical model maps to Google Cloud.
+The local implementation uses DuckDB so the analytical workflow is reproducible. The same logical layers map directly to a GCP deployment.
 
-## Suggested deployment
+1. **Pub/Sub** receives flight-status events.
+2. **Dataflow** validates, normalizes, deduplicates, and routes malformed events to a dead-letter stream.
+3. **BigQuery** stores event-grain operations data in partitioned and clustered tables.
+4. **dbt or Dataform** builds staging models, governed metrics, and analytical marts.
+5. **Looker, Power BI, Tableau, or Looker Studio** consumes only curated datasets.
+6. Monitoring covers freshness, failed records, duplicate IDs, late events, and abnormal metric changes.
 
-1. Publish flight-status events to **Pub/Sub**.
-2. Validate and normalize with **Dataflow**.
-3. Write event-grain records to a date-partitioned **BigQuery** fact table.
-4. Build scheduled marts with `bigquery_marts.sql`.
-5. Connect Looker Studio / Looker to curated marts.
-6. Monitor freshness, failed records, duplicate IDs, and late events.
-
-The original learning material included Bigtable/Dataflow/BigQuery exercises. This project keeps the useful cloud-data concepts while presenting them as a coherent airline-operations business problem.
+`bigquery_marts.sql` contains BigQuery-native examples of the same KPI logic used locally.

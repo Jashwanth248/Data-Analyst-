@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: operations
+    schema: main
+    tables:
+      - name: fact_flights
+        description: Event-grain operational flight records loaded by the Python ingestion layer.
+      - name: dim_airports
+        description: Airport reference dimension.
